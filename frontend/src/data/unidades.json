@@ -1,0 +1,10 @@
+[
+  { "id": 1, "nombre": "KILO",    "abreviatura": "kg" },
+  { "id": 2, "nombre": "LITRO",   "abreviatura": "lt" },
+  { "id": 3, "nombre": "UNIDAD",  "abreviatura": "u" },
+  { "id": 4, "nombre": "AMARRO",  "abreviatura": "am" },
+  { "id": 5, "nombre": "ARROBA",  "abreviatura": "arb" },
+  { "id": 6, "nombre": "CC",      "abreviatura": "cc" },
+  { "id": 7, "nombre": "GRAMO",   "abreviatura": "g" },
+  { "id": 8, "nombre": "BOTELLA", "abreviatura": "bot" }
+]

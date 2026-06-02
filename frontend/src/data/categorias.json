@@ -1,0 +1,43 @@
+{
+  "categoriasProveedor": [
+    { "id": 1, "nombre": "CARNES",        "etiqueta": "Carnes" },
+    { "id": 2, "nombre": "FRESCOS",       "etiqueta": "Víveres Frescos" },
+    { "id": 3, "nombre": "LACTEOS_YOGURT","etiqueta": "Lácteos / Yogurt" },
+    { "id": 4, "nombre": "SECOS",         "etiqueta": "Secos / Especias" },
+    { "id": 5, "nombre": "PANADERIA",     "etiqueta": "Panadería" }
+  ],
+  "diasEntregaCategoria": [
+    { "id": 1, "idCategoria": 1, "diaSemana": "VIE" },
+    { "id": 2, "idCategoria": 1, "diaSemana": "LUN" },
+    { "id": 3, "idCategoria": 1, "diaSemana": "MIE" },
+    { "id": 4, "idCategoria": 2, "diaSemana": "VIE" },
+    { "id": 5, "idCategoria": 2, "diaSemana": "MAR" },
+    { "id": 6, "idCategoria": 3, "diaSemana": "LUN" },
+    { "id": 7, "idCategoria": 4, "diaSemana": "LUN" },
+    { "id": 8, "idCategoria": 5, "diaSemana": "VIE" }
+  ],
+  "tiposdieta": [
+    { "id": 1, "nombre": "BLANDA",       "descripcion": "Dieta blanda general",    "activo": true },
+    { "id": 2, "nombre": "CORRIENTE",    "descripcion": "Dieta corriente/normal",   "activo": true },
+    { "id": 3, "nombre": "LIQUIDA",      "descripcion": "Dieta líquida",            "activo": true },
+    { "id": 4, "nombre": "HIPOGRASA",    "descripcion": "Dieta hipograsa",          "activo": true },
+    { "id": 5, "nombre": "HIPOSODICA",   "descripcion": "Dieta hiposódica",         "activo": true },
+    { "id": 6, "nombre": "DIABETICO",    "descripcion": "Dieta para diabéticos",    "activo": true },
+    { "id": 7, "nombre": "ULCERA",       "descripcion": "Dieta para úlcera",        "activo": false },
+    { "id": 8, "nombre": "RICA_EN_HIERRO","descripcion": "Dieta rica en hierro",   "activo": true }
+  ],
+  "tiemposComida": [
+    { "id": 1, "nombre": "Desayuno",      "orden": 1, "activo": true },
+    { "id": 2, "nombre": "Merienda", "orden": 2, "activo": true },
+    { "id": 3, "nombre": "Almuerzo",      "orden": 3, "activo": true },
+    { "id": 4, "nombre": "Cena",          "orden": 4, "activo": true }
+  ],
+  "categoriasPreparacion": [
+    { "id": 1, "nombre": "NORMAL",        "etiqueta": "Normal" },
+    { "id": 2, "nombre": "SOBREALIMENTO", "etiqueta": "Sobrealimento" },
+    { "id": 3, "nombre": "ASTRINGENTE",   "etiqueta": "Astringente" },
+    { "id": 4, "nombre": "HIPERPROTEICA", "etiqueta": "Hiperproteica" },
+    { "id": 5, "nombre": "POSTRE",        "etiqueta": "Postre" },
+    { "id": 6, "nombre": "REFRESCO",      "etiqueta": "Refresco" }
+  ]
+}

@@ -1,0 +1,64 @@
+[
+  {
+    "id": 1,
+    "idCategoriaProveedor": 1,
+    "nombreProveedor": "Proveedor 1",
+    "fechaInicio": "2026-01-01",
+    "fechaFin": "2026-12-31",
+    "activo": true,
+    "estado": "ACTIVO",
+    "alimentos": [
+      {
+        "id": 1, "idContrato": 1, "idAlimento": 1,
+        "cantidadAdjudicada": 2500, "precioUnitario": 18.50,
+        "saldoArrastre": 120, "incluido": true,
+        "totalIngresado": 2620, "saldoDisponible": 1980,
+        "promedioSemanalMenu": 35, "promedioSemanalReal": 32,
+        "proyeccionA": 14.2, "proyeccionB": 11.4, "proyeccionC": 9.8
+      },
+      {
+        "id": 2, "idContrato": 1, "idAlimento": 2,
+        "cantidadAdjudicada": 1800, "precioUnitario": 45.00,
+        "saldoArrastre": 80, "incluido": true,
+        "totalIngresado": 1880, "saldoDisponible": 1340,
+        "promedioSemanalMenu": 25, "promedioSemanalReal": 28,
+        "proyeccionA": 13.5, "proyeccionB": 8.8, "proyeccionC": 7.2
+      },
+      {
+        "id": 3, "idContrato": 1, "idAlimento": 3,
+        "cantidadAdjudicada": 600, "precioUnitario": 30.00,
+        "saldoArrastre": 30, "incluido": true,
+        "totalIngresado": 630, "saldoDisponible": 85,
+        "promedioSemanalMenu": 12, "promedioSemanalReal": 11,
+        "proyeccionA": 9.8, "proyeccionB": 1.4, "proyeccionC": 0.9
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "idCategoriaProveedor": 2,
+    "nombreProveedor": "Proveedor 2",
+    "fechaInicio": "2026-01-01",
+    "fechaFin": "2026-12-31",
+    "activo": true,
+    "estado": "ACTIVO",
+    "alimentos": [
+      {
+        "id": 4, "idContrato": 2, "idAlimento": 4,
+        "cantidadAdjudicada": 1200, "precioUnitario": 4.50,
+        "saldoArrastre": 0, "incluido": true,
+        "totalIngresado": 1200, "saldoDisponible": 890,
+        "promedioSemanalMenu": 18, "promedioSemanalReal": 20,
+        "proyeccionA": 12.5, "proyeccionB": 8.2, "proyeccionC": 7.5
+      },
+      {
+        "id": 5, "idContrato": 2, "idAlimento": 5,
+        "cantidadAdjudicada": 800, "precioUnitario": 3.20,
+        "saldoArrastre": 50, "incluido": true,
+        "totalIngresado": 850, "saldoDisponible": 620,
+        "promedioSemanalMenu": 14, "promedioSemanalReal": 13,
+        "proyeccionA": 11.5, "proyeccionB": 8.8, "proyeccionC": 8.0
+      }
+    ]
+  }
+]

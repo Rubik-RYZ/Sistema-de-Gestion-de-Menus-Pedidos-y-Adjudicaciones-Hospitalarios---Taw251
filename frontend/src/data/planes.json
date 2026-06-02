@@ -1,0 +1,100 @@
+[
+  {
+    "id": 1,
+    "idTipoDieta": 1,
+    "nombre": "Menú Blanda Abril 2026",
+    "fechaInicio": "2026-04-11",
+    "nSemanas": 4,
+    "recurrencia": 1,
+    "activo": true,
+    "estado": "ACTIVO",
+    "comensalesPorSemana": [
+      { "id": 1, "idPlan": 1, "numeroSemana": 1, "nComensales": 42 },
+      { "id": 2, "idPlan": 1, "numeroSemana": 2, "nComensales": 38 },
+      { "id": 3, "idPlan": 1, "numeroSemana": 3, "nComensales": 45 },
+      { "id": 4, "idPlan": 1, "numeroSemana": 4, "nComensales": 40 }
+    ],
+    "semanas": [
+      {
+        "id": 1, "idPlan": 1, "numeroSemana": 1,
+        "dias": [
+          { 
+            "id": 1, "idSemanaMenu": 1, "diaSemana": 1,
+            "asignaciones": [
+              {
+                "id": 1, "idDiaMenu": 1, "idTiempoComida": 1,
+                "preparaciones": [
+                  {
+                    "id": 1, "idAsignacion": 1, "idCategoriaPrep": 1,
+                    "nombre": "Té con leche", "orden": 1,
+                    "ingredientes": [
+                      { "id": 1, "idPreparacion": 1, "idAlimento": 7, "cantidadPorComensal": 200, "orden": 1 },
+                      { "id": 2, "idPreparacion": 1, "idAlimento": 11, "cantidadPorComensal": 12, "orden": 2 }
+                    ]
+                  },
+                  {
+                    "id": 2, "idAsignacion": 1, "idCategoriaPrep": 1,
+                    "nombre": "Pan con galleta", "orden": 2,
+                    "ingredientes": [
+                      { "id": 3, "idPreparacion": 2, "idAlimento": 12, "cantidadPorComensal": 80, "orden": 1 }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 2, "idDiaMenu": 1, "idTiempoComida": 3,
+                "preparaciones": [
+                  {
+                    "id": 3, "idAsignacion": 2, "idCategoriaPrep": 1,
+                    "nombre": "Sopa de fideos con pollo", "orden": 1,
+                    "ingredientes": [
+                      { "id": 4, "idPreparacion": 3, "idAlimento": 1,  "cantidadPorComensal": 120, "orden": 1 },
+                      { "id": 5, "idPreparacion": 3, "idAlimento": 10, "cantidadPorComensal": 25,  "orden": 2 },
+                      { "id": 6, "idPreparacion": 3, "idAlimento": 4,  "cantidadPorComensal": 30,  "orden": 3 }
+                    ]
+                  },
+                  {
+                    "id": 4, "idAsignacion": 2, "idCategoriaPrep": 1,
+                    "nombre": "Puré de papa", "orden": 2,
+                    "ingredientes": [
+                      { "id": 7, "idPreparacion": 4, "idAlimento": 6, "cantidadPorComensal": 200, "orden": 1 }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "idTipoDieta": 2,
+    "nombre": "Menú Corriente Abril 2026",
+    "fechaInicio": "2026-04-11",
+    "nSemanas": 4,
+    "recurrencia": 1,
+    "activo": true,
+    "estado": "ACTIVO",
+    "comensalesPorSemana": [
+      { "id": 5, "idPlan": 2, "numeroSemana": 1, "nComensales": 85 },
+      { "id": 6, "idPlan": 2, "numeroSemana": 2, "nComensales": 90 },
+      { "id": 7, "idPlan": 2, "numeroSemana": 3, "nComensales": 78 },
+      { "id": 8, "idPlan": 2, "numeroSemana": 4, "nComensales": 82 }
+    ],
+    "semanas": []
+  },
+  {
+    "id": 3,
+    "idTipoDieta": 6,
+    "nombre": "Menú Diabético Marzo 2026",
+    "fechaInicio": "2026-03-01",
+    "nSemanas": 4,
+    "recurrencia": 1,
+    "activo": false,
+    "estado": "VENCIDO",
+    "comensalesPorSemana": [],
+    "semanas": []
+  }
+]

@@ -1,0 +1,146 @@
+[
+  {
+    "id": 1, "codigo": "CAR-001", "nombre": "Pollo entero",
+    "idUnidadRacion": 7, "gramosPorUnidadRacion": 1,
+    "idUnidadCompra": 1, "gramosPorUnidadCompra": 1000,
+    "multiploRedondeo": 0.5, "idCategoriaProveedor": 1,
+    "activo": true, "precioReferencia": 18.50,
+    "factoresCorreccion": [
+      { "id": 1, "idAlimento": 1, "region": "ALTIPLANO", "factor": 1.05 },
+      { "id": 2, "idAlimento": 1, "region": "VALLE",     "factor": 1.00 },
+      { "id": 3, "idAlimento": 1, "region": "LLANO",     "factor": 0.95 }
+    ]
+  },
+  {
+    "id": 2, "codigo": "CAR-002", "nombre": "Carne de res (pulpa)",
+    "idUnidadRacion": 7, "gramosPorUnidadRacion": 1,
+    "idUnidadCompra": 1, "gramosPorUnidadCompra": 1000,
+    "multiploRedondeo": 0.5, "idCategoriaProveedor": 1,
+    "activo": true, "precioReferencia": 45.00,
+    "factoresCorreccion": [
+      { "id": 4, "idAlimento": 2, "region": "ALTIPLANO", "factor": 1.08 },
+      { "id": 5, "idAlimento": 2, "region": "VALLE",     "factor": 1.00 },
+      { "id": 6, "idAlimento": 2, "region": "LLANO",     "factor": 0.93 }
+    ]
+  },
+  {
+    "id": 3, "codigo": "CAR-003", "nombre": "Hígado de res",
+    "idUnidadRacion": 7, "gramosPorUnidadRacion": 1,
+    "idUnidadCompra": 1, "gramosPorUnidadCompra": 1000,
+    "multiploRedondeo": 0.5, "idCategoriaProveedor": 1,
+    "activo": true, "precioReferencia": 30.00,
+    "factoresCorreccion": [
+      { "id": 7, "idAlimento": 3, "region": "ALTIPLANO", "factor": 1.10 },
+      { "id": 8, "idAlimento": 3, "region": "VALLE",     "factor": 1.00 },
+      { "id": 9, "idAlimento": 3, "region": "LLANO",     "factor": 0.92 }
+    ]
+  },
+  {
+    "id": 4, "codigo": "FRE-001", "nombre": "Tomate",
+    "idUnidadRacion": 7, "gramosPorUnidadRacion": 1,
+    "idUnidadCompra": 1, "gramosPorUnidadCompra": 1000,
+    "multiploRedondeo": 0.25, "idCategoriaProveedor": 2,
+    "activo": true, "precioReferencia": 4.50,
+    "factoresCorreccion": [
+      { "id": 10, "idAlimento": 4, "region": "ALTIPLANO", "factor": 1.02 },
+      { "id": 11, "idAlimento": 4, "region": "VALLE",     "factor": 1.00 },
+      { "id": 12, "idAlimento": 4, "region": "LLANO",     "factor": 0.98 }
+    ]
+  },
+  {
+    "id": 5, "codigo": "FRE-002", "nombre": "Zanahoria",
+    "idUnidadRacion": 7, "gramosPorUnidadRacion": 1,
+    "idUnidadCompra": 1, "gramosPorUnidadCompra": 1000,
+    "multiploRedondeo": 0.25, "idCategoriaProveedor": 2,
+    "activo": true, "precioReferencia": 3.20,
+    "factoresCorreccion": [
+      { "id": 13, "idAlimento": 5, "region": "ALTIPLANO", "factor": 1.00 },
+      { "id": 14, "idAlimento": 5, "region": "VALLE",     "factor": 1.00 },
+      { "id": 15, "idAlimento": 5, "region": "LLANO",     "factor": 1.00 }
+    ]
+  },
+  {
+    "id": 6, "codigo": "FRE-003", "nombre": "Papa",
+    "idUnidadRacion": 7, "gramosPorUnidadRacion": 1,
+    "idUnidadCompra": 5, "gramosPorUnidadCompra": 11500,
+    "multiploRedondeo": 1, "idCategoriaProveedor": 2,
+    "activo": true, "precioReferencia": 25.00,
+    "factoresCorreccion": [
+      { "id": 16, "idAlimento": 6, "region": "ALTIPLANO", "factor": 0.95 },
+      { "id": 17, "idAlimento": 6, "region": "VALLE",     "factor": 1.00 },
+      { "id": 18, "idAlimento": 6, "region": "LLANO",     "factor": 1.05 }
+    ]
+  },
+  {
+    "id": 7, "codigo": "LAC-001", "nombre": "Leche entera (bolsa)",
+    "idUnidadRacion": 6, "gramosPorUnidadRacion": 1,
+    "idUnidadCompra": 8, "gramosPorUnidadCompra": 1000,
+    "multiploRedondeo": 1, "idCategoriaProveedor": 3,
+    "activo": true, "precioReferencia": 5.50,
+    "factoresCorreccion": [
+      { "id": 19, "idAlimento": 7, "region": "ALTIPLANO", "factor": 1.00 },
+      { "id": 20, "idAlimento": 7, "region": "VALLE",     "factor": 1.00 },
+      { "id": 21, "idAlimento": 7, "region": "LLANO",     "factor": 1.00 }
+    ]
+  },
+  {
+    "id": 8, "codigo": "LAC-002", "nombre": "Yogurt natural",
+    "idUnidadRacion": 6, "gramosPorUnidadRacion": 1,
+    "idUnidadCompra": 8, "gramosPorUnidadCompra": 1000,
+    "multiploRedondeo": 1, "idCategoriaProveedor": 3,
+    "activo": false, "precioReferencia": 8.00,
+    "factoresCorreccion": [
+      { "id": 22, "idAlimento": 8, "region": "ALTIPLANO", "factor": 1.00 },
+      { "id": 23, "idAlimento": 8, "region": "VALLE",     "factor": 1.00 },
+      { "id": 24, "idAlimento": 8, "region": "LLANO",     "factor": 1.00 }
+    ]
+  },
+  {
+    "id": 9, "codigo": "SEC-001", "nombre": "Arroz largo",
+    "idUnidadRacion": 7, "gramosPorUnidadRacion": 1,
+    "idUnidadCompra": 1, "gramosPorUnidadCompra": 1000,
+    "multiploRedondeo": 0.5, "idCategoriaProveedor": 4,
+    "activo": true, "precioReferencia": 6.50,
+    "factoresCorreccion": [
+      { "id": 25, "idAlimento": 9, "region": "ALTIPLANO", "factor": 1.00 },
+      { "id": 26, "idAlimento": 9, "region": "VALLE",     "factor": 1.00 },
+      { "id": 27, "idAlimento": 9, "region": "LLANO",     "factor": 1.00 }
+    ]
+  },
+  {
+    "id": 10, "codigo": "SEC-002", "nombre": "Fideo cabello de ángel",
+    "idUnidadRacion": 7, "gramosPorUnidadRacion": 1,
+    "idUnidadCompra": 1, "gramosPorUnidadCompra": 1000,
+    "multiploRedondeo": 0.5, "idCategoriaProveedor": 4,
+    "activo": true, "precioReferencia": 7.20,
+    "factoresCorreccion": [
+      { "id": 28, "idAlimento": 10, "region": "ALTIPLANO", "factor": 1.00 },
+      { "id": 29, "idAlimento": 10, "region": "VALLE",     "factor": 1.00 },
+      { "id": 30, "idAlimento": 10, "region": "LLANO",     "factor": 1.00 }
+    ]
+  },
+  {
+    "id": 11, "codigo": "SEC-003", "nombre": "Azúcar blanca",
+    "idUnidadRacion": 7, "gramosPorUnidadRacion": 1,
+    "idUnidadCompra": 1, "gramosPorUnidadCompra": 1000,
+    "multiploRedondeo": 0.5, "idCategoriaProveedor": 4,
+    "activo": true, "precioReferencia": 3.80,
+    "factoresCorreccion": [
+      { "id": 31, "idAlimento": 11, "region": "ALTIPLANO", "factor": 1.00 },
+      { "id": 32, "idAlimento": 11, "region": "VALLE",     "factor": 1.00 },
+      { "id": 33, "idAlimento": 11, "region": "LLANO",     "factor": 1.00 }
+    ]
+  },
+  {
+    "id": 12, "codigo": "PAN-001", "nombre": "Pan de batalla (marraqueta)",
+    "idUnidadRacion": 3, "gramosPorUnidadRacion": 80,
+    "idUnidadCompra": 3, "gramosPorUnidadCompra": 80,
+    "multiploRedondeo": 5, "idCategoriaProveedor": 5,
+    "activo": true, "precioReferencia": 0.50,
+    "factoresCorreccion": [
+      { "id": 34, "idAlimento": 12, "region": "ALTIPLANO", "factor": 1.00 },
+      { "id": 35, "idAlimento": 12, "region": "VALLE",     "factor": 1.00 },
+      { "id": 36, "idAlimento": 12, "region": "LLANO",     "factor": 1.00 }
+    ]
+  }
+]

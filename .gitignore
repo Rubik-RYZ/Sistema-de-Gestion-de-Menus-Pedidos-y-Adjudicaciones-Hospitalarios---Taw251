@@ -1,0 +1,14 @@
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+
+# Directorios de documentación temporal (si no quieres subir context)
+context/
+
+# Archivos del IDE (si todos usan el mismo)
+.vscode/
+.idea/
+*.swp
+
+# Logs globales
+*.log
