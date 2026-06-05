@@ -5,9 +5,9 @@ import { useLogin } from '../../hooks/useAuth';
 
 export default function LoginView() {
   const navigate = useNavigate();
-  const { mutate: login, isPending } = useLogin();
+  const { mutate:login, isPending } = useLogin();
   
-  const [identificador, setIdentificador] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [recordar, setRecordar] = useState(false);
@@ -15,9 +15,12 @@ export default function LoginView() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     login(
-      { identificador, password },
+      {  email, password },
       {
-        onSuccess: () => navigate('/menu')
+        onSuccess: () => navigate('/menu'),
+        onError: (error) => {
+          console.log(error.message)
+        },
       }
     );
   };
@@ -129,8 +132,8 @@ export default function LoginView() {
                   className="input-field" 
                   style={{ padding: '12px 14px', borderRadius: 8, border: '1px solid var(--color-outline-variant)' }}
                   placeholder="ej. user@gmail.com"
-                  value={identificador}
-                  onChange={e => setIdentificador(e.target.value)}
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
                   required
                 />
               </div>

@@ -2,10 +2,10 @@
 .DS_Store
 Thumbs.db
 
-# Directorios de documentación temporal (si no quieres subir context)
+# Directorios de documentación 
 context/
 
-# Archivos del IDE (si todos usan el mismo)
+# Archivos del IDE 
 .vscode/
 .idea/
 *.swp

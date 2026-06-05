@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { authenticateUser } from "../api/AuthAPI";
 
 // Tipo de las credenciales
 export interface LoginCredentials {
@@ -9,13 +10,14 @@ export interface LoginCredentials {
 export function useLogin() {
   // En producción esto iría a api/auth.ts
   return useMutation({
-    mutationFn: async (credentials: LoginCredentials) => {
-      // Mock delay para simular carga
-      return new Promise((resolve) => setTimeout(resolve, 800));
-    },
+    mutationFn: authenticateUser,
     onSuccess: () => {
       // Setear tokens si los hubiera
+
       console.log("Login exitoso.");
+    },
+    onError: (error) => {
+      console.log(error.message);
     },
   });
 }
