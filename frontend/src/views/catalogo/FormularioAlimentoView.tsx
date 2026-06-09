@@ -5,33 +5,20 @@ import {
   InformationCircleIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
-import type { Alimento, NombreCategoria } from '../../types';
-import { calcularPromedioNacional } from '../../utils/formato';
-import alimentosData  from '../../data/alimentos.json';
-import unidadesData   from '../../data/unidades.json';
-import categoriasData from '../../data/categorias.json';
 
-const CATEGORIAS_PROVEEDOR = (
-  categoriasData as { categoriasProveedor: { id: number; nombre: NombreCategoria; etiqueta: string }[] }
-).categoriasProveedor;
-
-const UNIDADES = unidadesData as { id: number; nombre: string; abreviatura: string }[];
+import { useActualizarAlimento, useAlimento, useCrearAlimento, useCategoriasAlimento, useUnidadesMedida } from '../../hooks/useAlimentos';
+import type { Alimento } from '../../types';
 
 const ALIMENTO_VACIO: Omit<Alimento, 'id'> = {
   codigo: '',
   nombre: '',
-  idUnidadRacion: 1,
-  gramosPorUnidadRacion: 1,
-  idUnidadCompra: 1,
-  gramosPorUnidadCompra: 1000,
-  multiploRedondeo: 0.5,
-  idCategoriaProveedor: 1,
+  categoriaId: 1,
+  costoVigenteBs: 0,
   activo: true,
-  precioReferencia: 0,
-  factoresCorreccion: [
-    { id: 0, idAlimento: 0, region: 'ALTIPLANO', factor: 1 },
-    { id: 0, idAlimento: 0, region: 'VALLE',     factor: 1 },
-    { id: 0, idAlimento: 0, region: 'LLANO',     factor: 1 },
+  alimentosUm: [
+    { umId: 1, tipoUso: 'RACION', factor: 1 },
+    { umId: 1, tipoUso: 'DIA', factor: 1 },
+    { umId: 1, tipoUso: 'COMPRA', factor: 1000 },
   ],
 };
 
@@ -41,69 +28,119 @@ export default function FormularioAlimentoView() {
   const modoEdicion = !!id;
   const [form, setForm] = useState({ ...ALIMENTO_VACIO });
   const [errores, setErrores] = useState<Record<string, string>>({});
-  const [guardado, setGuardado] = useState(false);
+
+  const { data: alimentoData, isLoading } = useAlimento(parseInt(id || '0'));
+  const { mutateAsync: crearAlimento, isPending: creando } = useCrearAlimento();
+  const { mutateAsync: actualizarAlimento, isPending: actualizando } = useActualizarAlimento();
+  const { data: categoriasAlimento = [] } = useCategoriasAlimento();
+  const { data: unidadesMedida = [] } = useUnidadesMedida();
+  const guardando = creando || actualizando;
 
   useEffect(() => {
-    if (modoEdicion) {
-      const alimento = (alimentosData as Alimento[]).find((a) => a.id === parseInt(id!));
-      if (alimento) {
-        setForm({
-          codigo:                alimento.codigo,
-          nombre:                alimento.nombre,
-          idUnidadRacion:        alimento.idUnidadRacion,
-          gramosPorUnidadRacion: alimento.gramosPorUnidadRacion,
-          idUnidadCompra:        alimento.idUnidadCompra,
-          gramosPorUnidadCompra: alimento.gramosPorUnidadCompra,
-          multiploRedondeo:      alimento.multiploRedondeo,
-          idCategoriaProveedor:  alimento.idCategoriaProveedor,
-          activo:                alimento.activo,
-          precioReferencia:      alimento.precioReferencia ?? 0,
-          factoresCorreccion:    alimento.factoresCorreccion ?? ALIMENTO_VACIO.factoresCorreccion,
-        });
-      }
+    if (modoEdicion && alimentoData) {
+      setForm({
+        codigo:          alimentoData.codigo,
+        nombre:          alimentoData.nombre,
+        categoriaId:     alimentoData.categoriaId,
+        activo:          alimentoData.activo,
+        costoVigenteBs:  alimentoData.costoVigenteBs ?? 0,
+        alimentosUm:     alimentoData.alimentosUm ?? ALIMENTO_VACIO.alimentosUm,
+      });
     }
-  }, [id, modoEdicion]);
+  }, [modoEdicion, alimentoData]);
 
-  const promedioNacional = calcularPromedioNacional(form.factoresCorreccion ?? []);
-  const relacionUnidades = form.gramosPorUnidadRacion > 0
-    ? (form.gramosPorUnidadCompra / form.gramosPorUnidadRacion).toFixed(2)
+  const racionUm = form.alimentosUm?.find(u => u.tipoUso === 'RACION');
+  const diaUm = form.alimentosUm?.find(u => u.tipoUso === 'DIA');
+  const compraUm = form.alimentosUm?.find(u => u.tipoUso === 'COMPRA');
+
+  // Etiquetas dinámicas para los factores
+  const getFactorLabel = (tipoUso: 'RACION' | 'DIA' | 'COMPRA') => {
+    let umId = 0;
+    let abrev = '';
+    if (tipoUso === 'RACION') umId = racionUm?.umId ?? 1;
+    else if (tipoUso === 'DIA') umId = diaUm?.umId ?? 1;
+    else umId = compraUm?.umId ?? 1;
+    const unidad = unidadesMedida.find(u => u.id === umId);
+    abrev = unidad?.abreviatura || '?';
+    // Si la unidad es de masa (gramo, kilogramo) podemos usar "Gramos por"
+    const unidadesMasa = [1, 2]; // ids de Gramo y Kilogramo
+    if (unidadesMasa.includes(umId)) {
+      return `Gramos por ${abrev}`;
+    }
+    return `Factor (${abrev})`;
+  };
+
+  const relacionUnidades = (racionUm?.factor || 0) > 0
+    ? ((compraUm?.factor || 0) / (racionUm?.factor || 1)).toFixed(2)
     : '—';
-  const unidadRacionAbr  = UNIDADES.find((u) => u.id === form.idUnidadRacion)?.abreviatura  ?? '';
-  const unidadCompraAbr  = UNIDADES.find((u) => u.id === form.idUnidadCompra)?.abreviatura  ?? '';
+  
+  const unidadRacionAbr = unidadesMedida.find((u) => u.id === racionUm?.umId)?.abreviatura ?? '';
+  const unidadDiaAbr = unidadesMedida.find((u) => u.id === diaUm?.umId)?.abreviatura ?? '';
+  const unidadCompraAbr = unidadesMedida.find((u) => u.id === compraUm?.umId)?.abreviatura ?? '';
 
   function handleCampo<K extends keyof typeof form>(campo: K, valor: (typeof form)[K]) {
     setForm((prev) => ({ ...prev, [campo]: valor }));
     setErrores((prev) => { const e = { ...prev }; delete e[campo]; return e; });
   }
 
-  function handleFactor(region: 'ALTIPLANO' | 'VALLE' | 'LLANO', valor: number) {
-    setForm((prev) => ({
-      ...prev,
-      factoresCorreccion: (prev.factoresCorreccion ?? []).map((f) =>
-        f.region === region ? { ...f, factor: valor } : f
-      ),
-    }));
+  function handleUm(tipoUso: 'RACION'|'DIA'|'COMPRA', campo: 'umId'|'factor', valor: number) {
+    setForm(prev => {
+      const ums = [...(prev.alimentosUm || [])];
+      const index = ums.findIndex(u => u.tipoUso === tipoUso);
+      if (index >= 0) {
+        ums[index] = { ...ums[index], [campo]: valor };
+      } else {
+        ums.push({ umId: 1, tipoUso, factor: valor });
+      }
+      return { ...prev, alimentosUm: ums };
+    });
   }
 
   function validar(): boolean {
     const e: Record<string, string> = {};
     if (!form.codigo.trim())   e.codigo  = 'El código es obligatorio';
     if (!form.nombre.trim())   e.nombre  = 'El nombre es obligatorio';
-    if (form.gramosPorUnidadRacion <= 0)  e.gramosPorUnidadRacion = 'Debe ser mayor a 0';
-    if (form.gramosPorUnidadCompra <= 0)  e.gramosPorUnidadCompra  = 'Debe ser mayor a 0';
-    if (form.multiploRedondeo  <= 0)      e.multiploRedondeo  = 'Debe ser mayor a 0';
-    if ((form.precioReferencia ?? 0) < 0) e.precioReferencia = 'No puede ser negativo';
+    if ((racionUm?.factor || 0) <= 0)  e.factorRacion = 'Debe ser mayor a 0';
+    if ((compraUm?.factor || 0) <= 0)  e.factorCompra = 'Debe ser mayor a 0';
+    if ((form.costoVigenteBs ?? 0) < 0) e.precioReferencia = 'No puede ser negativo';
     setErrores(e);
     return Object.keys(e).length === 0;
   }
 
-  function handleGuardar() {
+  function limpiarDatosParaApi(data: any) {
+    const { alimentosUm, ...resto } = data;
+    return {
+      ...resto,
+      costoVigenteBs: Number(resto.costoVigenteBs) || 0,
+      alimentosUm: alimentosUm?.map(({ umId, tipoUso, factor, nombrePorcion }: any) => ({
+        umId,
+        tipoUso,
+        factor: Number(factor),
+        nombrePorcion: nombrePorcion || null,
+      })) || [],
+    };
+  }
+
+  async function handleGuardar() {
     if (!validar()) return;
-    setGuardado(true);
-    setTimeout(() => navigate('/catalogo'), 1000);
+    try {
+      const datosLimpios = limpiarDatosParaApi(form);
+      if (modoEdicion) {
+        await actualizarAlimento({ id: parseInt(id!), data: datosLimpios });
+      } else {
+        await crearAlimento(datosLimpios);
+      }
+      navigate('/catalogo');
+    } catch (error) {
+      console.error('Error al guardar alimento:', error);
+    }
   }
 
   const enUso = modoEdicion && parseInt(id!) <= 3;
+
+  if (modoEdicion && isLoading) {
+    return <div style={{ padding: 40, textAlign: 'center' }}>Cargando alimento...</div>;
+  }
 
   return (
     <div>
@@ -168,14 +205,14 @@ export default function FormularioAlimentoView() {
             </div>
           </div>
           <div className="form-group" style={{ marginTop: 14 }}>
-            <label className="input-label">Categoría de proveedor *</label>
+            <label className="input-label">Categoría de alimento *</label>
             <select
               className="input-field"
-              value={form.idCategoriaProveedor}
-              onChange={(e) => handleCampo('idCategoriaProveedor', parseInt(e.target.value))}
+              value={form.categoriaId || ''}
+              onChange={(e) => handleCampo('categoriaId', parseInt(e.target.value))}
             >
-              {CATEGORIAS_PROVEEDOR.map((cat) => (
-                <option key={cat.id} value={cat.id}>{cat.etiqueta}</option>
+              {categoriasAlimento.map((cat) => (
+                <option key={cat.id} value={cat.id}>{cat.nombre}</option>
               ))}
             </select>
           </div>
@@ -202,65 +239,77 @@ export default function FormularioAlimentoView() {
            Unidades y conversión
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            {/* RACIÓN */}
             <div className="form-group">
-              <label className="input-label">Unidad de ración</label>
+              <label className="input-label">Unidad de ración (porción)</label>
               <select
                 className="input-field"
-                value={form.idUnidadRacion}
-                onChange={(e) => handleCampo('idUnidadRacion', parseInt(e.target.value))}
+                value={racionUm?.umId || 1}
+                onChange={(e) => handleUm('RACION', 'umId', parseInt(e.target.value))}
               >
-                {UNIDADES.map((u) => (
+                {unidadesMedida.map((u) => (
                   <option key={u.id} value={u.id}>{u.nombre} ({u.abreviatura})</option>
                 ))}
               </select>
             </div>
             <div className="form-group">
-              <label className="input-label">Gramos por unidad de ración</label>
+              <label className="input-label">{getFactorLabel('RACION')}</label>
               <input
                 type="number" min="0.001" step="0.001"
                 className="input-field"
-                style={errores.gramosPorUnidadRacion ? { borderColor: 'var(--color-error)' } : {}}
-                value={form.gramosPorUnidadRacion}
-                onChange={(e) => handleCampo('gramosPorUnidadRacion', parseFloat(e.target.value) || 0)}
+                style={errores.factorRacion ? { borderColor: 'var(--color-error)' } : {}}
+                value={racionUm?.factor || 1}
+                onChange={(e) => handleUm('RACION', 'factor', parseFloat(e.target.value) || 0)}
               />
             </div>
+            
+            {/* DÍA */}
+            <div className="form-group">
+              <label className="input-label">Unidad de día (Pedido)</label>
+              <select
+                className="input-field"
+                value={diaUm?.umId || 1}
+                onChange={(e) => handleUm('DIA', 'umId', parseInt(e.target.value))}
+              >
+                {unidadesMedida.map((u) => (
+                  <option key={u.id} value={u.id}>{u.nombre} ({u.abreviatura})</option>
+                ))}
+              </select>
+            </div>
+            <div className="form-group">
+              <label className="input-label">{getFactorLabel('DIA')}</label>
+              <input
+                type="number" min="0.001" step="0.001"
+                className="input-field"
+                value={diaUm?.factor || 1}
+                onChange={(e) => handleUm('DIA', 'factor', parseFloat(e.target.value) || 0)}
+              />
+            </div>
+
+            {/* COMPRA */}
             <div className="form-group">
               <label className="input-label">Unidad de compra</label>
               <select
                 className="input-field"
-                value={form.idUnidadCompra}
-                onChange={(e) => handleCampo('idUnidadCompra', parseInt(e.target.value))}
+                value={compraUm?.umId || 1}
+                onChange={(e) => handleUm('COMPRA', 'umId', parseInt(e.target.value))}
               >
-                {UNIDADES.map((u) => (
+                {unidadesMedida.map((u) => (
                   <option key={u.id} value={u.id}>{u.nombre} ({u.abreviatura})</option>
                 ))}
               </select>
             </div>
             <div className="form-group">
-              <label className="input-label">Gramos por unidad de compra</label>
+              <label className="input-label">{getFactorLabel('COMPRA')}</label>
               <input
                 type="number" min="0.001" step="0.001"
                 className="input-field"
-                style={errores.gramosPorUnidadCompra ? { borderColor: 'var(--color-error)' } : {}}
-                value={form.gramosPorUnidadCompra}
-                onChange={(e) => handleCampo('gramosPorUnidadCompra', parseFloat(e.target.value) || 0)}
+                style={errores.factorCompra ? { borderColor: 'var(--color-error)' } : {}}
+                value={compraUm?.factor || 1000}
+                onChange={(e) => handleUm('COMPRA', 'factor', parseFloat(e.target.value) || 0)}
               />
             </div>
           </div>  
-          <div className="form-group" style={{ marginTop: 14 }}>
-            <label className="input-label">Múltiplo de redondeo </label>
-            <input
-              type="number" min="0.001" step="0.001"
-              className="input-field"
-              style={errores.multiploRedondeo ? { borderColor: 'var(--color-error)' } : {}}
-              value={form.multiploRedondeo}
-              onChange={(e) => handleCampo('multiploRedondeo', parseFloat(e.target.value) || 0)}
-              placeholder="ej: 0.5"
-            />
-            <span style={{ fontSize: 11, color: 'var(--color-on-surface-variant)', marginTop: 2 }}>
-              Las cantidades del pedido se redondean hacia arriba al múltiplo indicado.
-            </span>
-          </div>
           <div style={{
             marginTop: 14, background: 'var(--color-surface-container)',
             borderRadius: 10, padding: '10px 14px',
@@ -274,49 +323,7 @@ export default function FormularioAlimentoView() {
             </span>
           </div>
         </div>
-        <div className="card">
-          <h3 style={{
-            fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700,
-            color: 'var(--color-primary)', marginBottom: 4, textTransform: 'uppercase',
-            letterSpacing: '0.04em'
-          }}>
-           Factores de corrección regional
-          </h3>
-          <p style={{ fontSize: 12, color: 'var(--color-on-surface-variant)', marginBottom: 16 }}>
-            El sistema usa el factor de la región configurada en el hospital.{' '}
-            <strong>Actualmente: VALLE</strong>
-          </p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
-            {(['ALTIPLANO', 'VALLE', 'LLANO'] as const).map((region) => {
-              const fc = (form.factoresCorreccion ?? []).find((f) => f.region === region);
-              return (
-                <div key={region} className="form-group">
-                  <label className="input-label">{region.charAt(0) + region.slice(1).toLowerCase()}</label>
-                  <input
-                    type="number" min="0.01" step="0.01"
-                    className="input-field"
-                    value={fc?.factor ?? 1}
-                    onChange={(e) => handleFactor(region, parseFloat(e.target.value) || 1)}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          <div style={{
-            marginTop: 14, background: 'var(--color-surface-container)',
-            borderRadius: 10, padding: '10px 14px',
-            display: 'flex', alignItems: 'center', gap: 8
-          }}>
-            <InformationCircleIcon style={{ width: 15, height: 15, color: 'var(--color-primary)', flexShrink: 0 }} />
-            <span style={{ fontSize: 12.5, color: 'var(--color-on-surface-variant)' }}>
-              Promedio nacional (calculado):{' '}
-              <strong style={{ color: 'var(--color-on-surface)', fontSize: 14 }}>
-                {promedioNacional.toFixed(4)}
-              </strong>
-              <span style={{ marginLeft: 4, fontSize: 11 }}>(Altiplano + Valle + Llano) / 3</span>
-            </span>
-          </div>
-        </div>
+
         <div className="card">
           <h3 style={{
             fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700,
@@ -331,8 +338,8 @@ export default function FormularioAlimentoView() {
               type="number" min="0" step="0.01"
               className="input-field"
               style={errores.precioReferencia ? { borderColor: 'var(--color-error)' } : {}}
-              value={form.precioReferencia ?? 0}
-              onChange={(e) => handleCampo('precioReferencia', parseFloat(e.target.value) || 0)}
+              value={form.costoVigenteBs ?? 0}
+              onChange={(e) => handleCampo('costoVigenteBs', parseFloat(e.target.value) || 0)}
               placeholder="0.00"
             />
             <div className="alerta-info" style={{ marginTop: 10 }}>
@@ -353,10 +360,9 @@ export default function FormularioAlimentoView() {
         <button
           className="btn-primario"
           onClick={handleGuardar}
-          style={guardado ? { background: '#166534', opacity: 0.9 } : {}}
-          disabled={guardado}
+          disabled={guardando}
         >
-          {guardado ? '✓ Guardado — redirigiendo...' : (modoEdicion ? 'Guardar cambios' : 'Crear alimento')}
+          {guardando ? 'Guardando...' : (modoEdicion ? 'Guardar cambios' : 'Crear alimento')}
         </button>
       </div>
     </div>

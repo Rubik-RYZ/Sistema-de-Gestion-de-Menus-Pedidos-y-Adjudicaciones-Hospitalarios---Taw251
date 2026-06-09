@@ -9,82 +9,87 @@ import {
   PlusIcon,
   PencilSquareIcon,
   DocumentDuplicateIcon,
+  DocumentArrowDownIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
-import { usePlan } from '../../hooks/usePlanes';
+import { 
+  usePlan, 
+  useTiemposComida, 
+  useTiposDieta, 
+  useElementosByPlan,
+  useEliminarElemento,
+  useCrearElemento,
+  useActualizarElemento,
+  useCategoriasPreparacion
+} from '../../hooks/useMenu';
+import { downloadMenuPdf } from '../../api/menu';
 import { useAlimentos } from '../../hooks/useAlimentos';
-import type { PlanMenu, Preparacion } from '../../types';
+import PanelEdicionPreparacion from '../../components/menu/PanelEdicionPreparacion';
+import type { PlanMenu, ElementoMenu } from '../../types';
 import { 
   ETIQUETAS_CATEGORIA_PREP, 
-  ORDEN_DIAS, 
+  ORDEN_DIAS_NUMERICO, 
   DIAS_SEMANA_ETIQUETAS 
 } from '../../types';
-import { 
-  formatearFecha, 
-  calcularCantidadTotal, 
-  convertirAUnidadCompra, 
-  obtenerFactor, 
-  formatearNumero 
-} from '../../utils/formato';
-import categoriasData from '../../data/categorias.json';
-import unidadesData from '../../data/unidades.json';
-import PanelEdicionPreparacion from '../../components/menu/PanelEdicionPreparacion';
-
-const TIPOS_DIETA = (categoriasData as any).tiposdieta;
-const TIEMPOS_COMIDA = (categoriasData as any).tiemposComida;
-const CATEGORIAS_PREP = (categoriasData as any).categoriasPreparacion;
-
-const mapaUnidades: Record<number, string> = Object.fromEntries(
-  (unidadesData as { id: number; abreviatura: string }[]).map((u) => [u.id, u.abreviatura])
-);
+import { formatearFecha, obtenerFechaDiaPlan, obtenerFechaYMDPlan } from '../../utils/formato';
 
 export default function EditorPlanView() {
   const { idPlan } = useParams<{ idPlan: string }>();
   const navigate = useNavigate();
+  
   const { data: plan, isLoading: isLoadingPlan } = usePlan(Number(idPlan));
+  const { data: tiposDieta = [] } = useTiposDieta();
+  const { data: tiemposComida = [] } = useTiemposComida();
+  const { data: categoriasPrep = [] } = useCategoriasPreparacion();
   const { data: alimentos = [] } = useAlimentos();
+  const { mutate: crearElemento } = useCrearElemento();
+  const { mutate: actualizarElemento } = useActualizarElemento();
+  
   const [semanaActiva, setSemanaActiva] = useState(1);
   const [verCantidades, setVerCantidades] = useState(false);
-  const [prepEditando, setPrepEditando] = useState<{ dia: number, tiempo: number, prep?: Preparacion } | null>(null);
+  const [prepEditando, setPrepEditando] = useState<{ dia: number, tiempo: number, elementoId?: number } | null>(null);
+
+  const { data: elementos = [] } = useElementosByPlan(Number(idPlan), semanaActiva);
+  const { mutate: eliminarElemento } = useEliminarElemento();
+
   const isNuevo = idPlan === 'nuevo';
 
-  const planNuevo: PlanMenu = {
-    id: 999,
-    idTipoDieta: 1,
-    nombre: 'Nuevo Plan de Menú',
-    fechaInicio: new Date().toISOString().split('T')[0],
-    nSemanas: 4,
-    recurrencia: 1,
-    activo: true,
-    estado: 'BORRADOR',
-    semanas: Array.from({ length: 4 }).map((_, i) => ({
-      id: i + 1, idPlan: 999, numeroSemana: i + 1, dias: []
-    })),
-    comensalesPorSemana: Array.from({ length: 4 }).map((_, i) => ({
-      id: i + 1, idPlan: 999, numeroSemana: i + 1, nComensales: 100
-    }))
-  };
-
-  const planTarget = isNuevo ? planNuevo : plan;
+  const planTarget = isNuevo ? null : plan;
   const tipoDieta = useMemo(() => 
-    TIPOS_DIETA?.find((t: any) => t.id === planTarget?.idTipoDieta), 
-  [planTarget?.idTipoDieta]);
+    tiposDieta?.find((t) => t.id === planTarget?.tipoDietaId), 
+  [planTarget?.tipoDietaId, tiposDieta]);
 
-  if (!isNuevo && isLoadingPlan) return <div className="estado-vacio">Cargando plan...</div>;
+  if (isNuevo) return <div className="estado-vacio">Creación de plan no implementada en esta vista aún. Usa FormularioPlanView.</div>;
+  if (isLoadingPlan) return <div className="estado-vacio">Cargando plan...</div>;
   if (!planTarget) return <div className="estado-vacio">Plan no encontrado</div>;
 
-  const semanas = planTarget.semanas || [];
-  const semanaActual = semanas.find(s => s.numeroSemana === semanaActiva);
-  const comensalSemana = planTarget.comensalesPorSemana?.find(c => c.numeroSemana === semanaActiva);
-  const nComensales = comensalSemana?.nComensales || 0;
+  const semanasList: number[] = Array.from({ length: planTarget.nSemanas || 4 }, (_, i) => i + 1);
 
-  const getPreparaciones = (diaIdx: number, tiempoId: number): Preparacion[] => {
-    const dia = semanaActual?.dias?.find(d => d.diaSemana === diaIdx + 1);
-    const asignacion = dia?.asignaciones?.find(a => a.idTiempoComida === tiempoId);
-    return asignacion?.preparaciones || [];
+  const getElementos = (diaNum: number, tiempoId: number) => {
+    return elementos.filter(e => e.diaSemana === diaNum && e.tiempoComidaId === tiempoId);
   };
+  const esFechaAnterior = (diaNum: number): boolean => {
+    if (semanaActiva !== 1) return false;
 
+    const fechaCelda = obtenerFechaYMDPlan(planTarget.fechaInicio, semanaActiva, diaNum);
+    
+    return fechaCelda < planTarget.fechaInicio;
+  };
   const cerrarPanel = () => setPrepEditando(null);
+
+  const handleDownloadPDF = async () => {
+    try {
+      const blob = await downloadMenuPdf(planTarget.id, semanaActiva);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `menu_semana${semanaActiva}_${planTarget.id}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error descargando PDF:', error);
+    }
+  };
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -95,30 +100,39 @@ export default function EditorPlanView() {
         <div>
           <h2 className="seccion-titulo" style={{ fontSize: 20 }}>{planTarget.nombre}</h2>
           <p className="seccion-subtitulo" style={{ fontSize: 13 }}>
-            <span style={{ fontWeight: 600, color: 'var(--color-primary)' }}>{tipoDieta?.nombre || 'Dieta'}</span>
+            <span style={{ fontWeight: 600, color: 'var(--color-primary)' }}>{tipoDieta?.nombre || 'Sin tipo'}</span>
             <span style={{ margin: '0 8px', color: 'var(--color-outline)' }}>|</span>
-            {formatearFecha(planTarget.fechaInicio)} → {planTarget.fechaFin ? formatearFecha(planTarget.fechaFin) : '...'}
+            {formatearFecha(planTarget.fechaInicio)}
           </p>
         </div>
       </div>
+
       <div className="card" style={{ padding: '12px 20px', marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div className="paginador-semanas">
           <button onClick={() => setSemanaActiva(1)} disabled={semanaActiva === 1}><ChevronDoubleLeftIcon style={{ width: 14 }} /></button>
           <button onClick={() => setSemanaActiva(s => Math.max(1, s - 1))} disabled={semanaActiva === 1}><ChevronLeftIcon style={{ width: 14 }} /></button>
           <span style={{ fontWeight: 600, fontSize: 13, margin: '0 8px', color: 'var(--color-on-surface)' }}>Semana</span>
-          {Array.from({ length: planTarget.nSemanas }).map((_, i) => (
+          {semanasList.map((n) => (
             <button 
-              key={i} 
-              className={semanaActiva === i + 1 ? 'semana-activa' : ''}
-              onClick={() => setSemanaActiva(i + 1)}
+              key={n} 
+              className={semanaActiva === n ? 'semana-activa' : ''}
+              onClick={() => setSemanaActiva(n)}
             >
-              {i + 1}
+              {n}
             </button>
           ))}
-          <button onClick={() => setSemanaActiva(s => Math.min(planTarget.nSemanas, s + 1))} disabled={semanaActiva === planTarget.nSemanas}><ChevronRightIcon style={{ width: 14 }} /></button>
-          <button onClick={() => setSemanaActiva(planTarget.nSemanas)} disabled={semanaActiva === planTarget.nSemanas}><ChevronDoubleRightIcon style={{ width: 14 }} /></button>
+          <button onClick={() => setSemanaActiva(s => Math.min(semanasList.length, s + 1))} disabled={semanaActiva === semanasList.length}><ChevronRightIcon style={{ width: 14 }} /></button>
+          <button onClick={() => setSemanaActiva(semanasList.length)} disabled={semanaActiva === semanasList.length}><ChevronDoubleRightIcon style={{ width: 14 }} /></button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+          <button
+            className="btn-secundario"
+            onClick={handleDownloadPDF}
+            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+          >
+            <DocumentArrowDownIcon style={{ width: 16, height: 16 }} />
+            PDF Semanal
+          </button>
           <label className="toggle-label">
             <div className="toggle-switch">
               <input type="checkbox" checked={verCantidades} onChange={e => setVerCantidades(e.target.checked)} />
@@ -128,6 +142,7 @@ export default function EditorPlanView() {
           </label>
         </div>
       </div>
+
       <div className="card" style={{ flex: 1, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
         <div style={{ overflowX: 'auto', overflowY: 'auto', flex: 1 }}>
           <table className="tabla-datos" style={{ minWidth: 1000, borderSpacing: 0 }}>
@@ -136,19 +151,19 @@ export default function EditorPlanView() {
                 <th style={{ width: 140, background: 'var(--color-surface-dim)', borderRight: '1px solid var(--color-surface-highest)', position: 'sticky', left: 0, zIndex: 6 }}>
                   Tiempo de comida
                 </th>
-                {ORDEN_DIAS.map((dia, idx) => (
-                  <th key={dia} style={{ width: 220, borderRight: '1px solid var(--color-surface-highest)' }}>
+                {ORDEN_DIAS_NUMERICO.map((diaNum) => (
+                  <th key={diaNum} style={{ width: 220, borderRight: '1px solid var(--color-surface-highest)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div>
-                        {DIAS_SEMANA_ETIQUETAS[dia]}
+                        {DIAS_SEMANA_ETIQUETAS[diaNum]}
                         <div style={{ fontSize: 10, fontWeight: 400, marginTop: 2, textTransform: 'none' }}>
-                          Día {idx + 1}
+                          {obtenerFechaDiaPlan(planTarget.fechaInicio, semanaActiva, diaNum)}
                         </div>
                       </div>
                       <button 
                         className="btn-ghost" 
                         style={{ padding: 4 }}
-                        onClick={() => navigate(`/menu/${planTarget.id}/dia/${idx + 1}`)}
+                        onClick={() => navigate(`/menu/${planTarget.id}/semana/${semanaActiva}/dia/${diaNum}`)}
                         title="Ver cantidades del día"
                       >
                         <DocumentDuplicateIcon style={{ width: 14, height: 14 }} />
@@ -159,46 +174,50 @@ export default function EditorPlanView() {
               </tr>
             </thead>
             <tbody>
-              {TIEMPOS_COMIDA && TIEMPOS_COMIDA.filter((t: { activo: boolean }) => t.activo).map((tiempo: { id: number; nombre: string }) => (
+              {tiemposComida.map((tiempo) => (
                 <tr key={tiempo.id}>
                   <td style={{ 
-                    fontWeight: 700, 
-                    background: 'var(--color-surface-lowest)', 
-                    borderRight: '1px solid var(--color-surface-highest)',
-                    borderBottom: '1px solid var(--color-surface-highest)',
-                    position: 'sticky', 
-                    left: 0,
-                    zIndex: 4,
-                    verticalAlign: 'top'
+                    fontWeight: 700, background: 'var(--color-surface-lowest)', 
+                    borderRight: '1px solid var(--color-surface-highest)', borderBottom: '1px solid var(--color-surface-highest)',
+                    position: 'sticky', left: 0, zIndex: 4, verticalAlign: 'top'
                   }}>
                     {tiempo.nombre}
                   </td>
-                  {ORDEN_DIAS.map((dia, idx) => {
-                    const preps = getPreparaciones(idx, tiempo.id);
+                  {ORDEN_DIAS_NUMERICO.map((diaNum) => {
+                    const diaElementos = getElementos(diaNum, tiempo.id);
                     return (
-                      <td key={dia} style={{ 
-                        verticalAlign: 'top', 
-                        padding: '8px', 
-                        borderRight: '1px solid var(--color-surface-highest)',
-                        borderBottom: '1px solid var(--color-surface-highest)',
+                      <td key={diaNum} style={{ 
+                        verticalAlign: 'top', padding: '8px', 
+                        borderRight: '1px solid var(--color-surface-highest)', borderBottom: '1px solid var(--color-surface-highest)',
                         background: 'var(--color-surface-lowest)'
                       }}>
-                        {preps.map((p, pIdx) => (
-                          <div key={p.id} style={{ 
-                            background: 'var(--color-surface)', 
-                            border: '1px solid var(--color-surface-high)',
-                            borderRadius: 8, 
-                            padding: '8px', 
-                            marginBottom: pIdx === preps.length - 1 ? 0 : 8,
+                        
+                        {esFechaAnterior(diaNum) ? (
+                          <div style={{ color: 'var(--color-outline)', fontSize: 12, textAlign: 'center', padding: '8px' }}>
+                            Inicia el {formatearFecha(planTarget.fechaInicio)}
+                          </div>
+                        ) : (
+                      <>
+                        {diaElementos.length === 0 && (
+                          <div style={{ color: 'var(--color-on-surface-variant)', fontSize: 11, fontStyle: 'italic' }}>Sin preparaciones</div>
+                        )}
+                        {diaElementos.map((elem, pIdx) => (
+                          <div key={elem.id} style={{ 
+                            background: 'var(--color-surface)', border: '1px solid var(--color-surface-high)',
+                            borderRadius: 8, padding: '8px', marginBottom: pIdx === diaElementos.length - 1 ? 0 : 8,
                             position: 'relative'
                           }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 4 }}>
                               <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--color-on-surface)', lineHeight: 1.2 }}>
-                                {p.nombre}
+                                {elem.nombrePreparacion}
                               </div>
                               <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
-                                <button className="btn-ghost" style={{ padding: 3 }} onClick={() => setPrepEditando({ dia: idx+1, tiempo: tiempo.id, prep: p })}><PencilSquareIcon style={{ width: 13, height: 13 }} /></button>
-                                <button className="btn-ghost" style={{ padding: 3 }}><TrashIcon style={{ width: 13, height: 13, color: 'var(--color-error)' }} /></button>
+                                
+                                <button className="btn-ghost" disabled={esFechaAnterior(diaNum)} style={{ padding: 3 }} onClick={() => setPrepEditando({ dia: diaNum, tiempo: tiempo.id, elementoId: elem.id })}><PencilSquareIcon style={{ width: 13, height: 13 }} /></button>
+
+                                <button className="btn-ghost" disabled={esFechaAnterior(diaNum)} style={{ padding: 3 }} onClick={() => {
+                                  if (confirm('¿Eliminar esta preparación del menú?')) eliminarElemento(elem.id);
+                                }}><TrashIcon style={{ width: 13, height: 13, color: 'var(--color-error)' }} /></button>
                               </div>
                             </div>
                             <span style={{ 
@@ -206,42 +225,32 @@ export default function EditorPlanView() {
                                 background: 'var(--color-surface-highest)', color: 'var(--color-on-surface-variant)',
                                 padding: '2px 6px', borderRadius: 4, marginTop: 4, marginBottom: 6
                             }}>
-                              {ETIQUETAS_CATEGORIA_PREP[p.categoriaPrep?.nombre || 'NORMAL']}
+                              {elem.categoriaPrepId ? ETIQUETAS_CATEGORIA_PREP[elem.categoriaPrepId] || 'Especial' : 'Sin categoría'}
                             </span>
-                            {p.ingredientes?.map(ing => {
-                              const alimInfo = alimentos.find(a => a.id === ing.idAlimento);
-                              const uniRacionInfo = mapaUnidades[alimInfo?.idUnidadRacion || 1];
-                              const uniCompraInfo = mapaUnidades[alimInfo?.idUnidadCompra || 1];
-                              let totalCalculadoStr = null;
-                              if (verCantidades && alimInfo) {
-                                const comensalesAplicados = p.nComensales && p.nComensales > 0 ? p.nComensales : nComensales;
-                                const factor = obtenerFactor(alimInfo.factoresCorreccion || [], 'VALLE');
-                                const totalRacion = calcularCantidadTotal(ing.cantidadPorComensal, comensalesAplicados, factor);
-                                const totalCompra = convertirAUnidadCompra(totalRacion, alimInfo.gramosPorUnidadRacion, alimInfo.gramosPorUnidadCompra, alimInfo.multiploRedondeo);
-                                totalCalculadoStr = `${formatearNumero(totalCompra, 2)} ${uniCompraInfo}`;
-                              }
-                              return (
-                                <div key={ing.id} style={{ fontSize: 11.5, color: 'var(--color-on-surface-variant)', lineHeight: 1.4 }}>
-                                  <span>• {alimInfo?.nombre} </span>
-                                  <span style={{ fontWeight: 500, color: 'var(--color-on-surface)' }}>{ing.cantidadPorComensal} {uniRacionInfo}</span>
-                                  {totalCalculadoStr && (
-                                    <div style={{ fontSize: 10, color: 'var(--color-primary)', marginLeft: 8 }}>
-                                      ↳ Total hoy: {totalCalculadoStr}
-                                    </div>
-                                  )}
+                            <div style={{ fontSize: 11.5, color: 'var(--color-on-surface-variant)' }}>
+                              {elem.comensales} comensales
+                            </div>
+                            {verCantidades && elem.ingredientes && elem.ingredientes.length > 0 && (
+                              <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--color-outline-variant)' }}>
+                                <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--color-outline)' }}>INGREDIENTES ({elem.ingredientes.length})</div>
+                                {/* TODO: Renderizar nombres de alimentos usando useAlimentos */}
+                                <div style={{ fontSize: 11, color: 'var(--color-on-surface-variant)' }}>
+                                  Editar para ver el detalle de ingredientes
                                 </div>
-                              );
-                            })}
+                              </div>
+                            )}
                           </div>
                         ))}
                         <button 
                           className="btn-ghost" 
-                          style={{ width: '100%', justifyContent: 'center', marginTop: preps.length > 0 ? 8 : 0, border: '1px dashed var(--color-outline-variant)', borderRadius: 8, padding: '6px' }}
-                          onClick={() => setPrepEditando({ dia: idx+1, tiempo: tiempo.id })}
+                          style={{ width: '100%', justifyContent: 'center', marginTop: diaElementos.length > 0 ? 8 : 0, border: '1px dashed var(--color-outline-variant)', borderRadius: 8, padding: '6px' }}
+                          onClick={() => setPrepEditando({ dia: diaNum, tiempo: tiempo.id })}
                         >
                           <PlusIcon style={{ width: 14, height: 14 }} />
                           <span style={{ fontSize: 12 }}>Agregar</span>
                         </button>
+                        </>
+                      )}
                       </td>
                     );
                   })}
@@ -251,15 +260,32 @@ export default function EditorPlanView() {
           </table>
         </div>
       </div>
-      <PanelEdicionPreparacion
-         abierto={!!prepEditando}
-         preparacion={prepEditando?.prep}
-         alimentos={alimentos}
-         mapaUnidades={mapaUnidades}
-         categoriasPrep={CATEGORIAS_PREP}
-         onCerrar={cerrarPanel}
-         onGuardar={() => {}}
-      />
+
+      {prepEditando && (
+         <PanelEdicionPreparacion
+            abierto={!!prepEditando}
+            elemento={elementos.find(e => e.id === prepEditando.elementoId)}
+            alimentos={alimentos}
+            categoriasPrep={categoriasPrep}
+            onCerrar={cerrarPanel}
+            onGuardar={async (data) => {
+              if (prepEditando.elementoId) {
+                actualizarElemento({ id: prepEditando.elementoId, data });
+              } else {
+                crearElemento({
+                  ...data,
+                  planMenuId: planTarget.id,
+                  numeroSemana: semanaActiva,
+                  diaSemana: prepEditando.dia,
+                  tiempoComidaId: prepEditando.tiempo,
+                  nombrePreparacion: data.nombrePreparacion || 'Sin nombre',
+                  comensales: data.comensales || 0,
+                  ingredientes: data.ingredientes as any
+                } as any);
+              }
+            }}
+         />
+      )}
     </div>
   );
 }

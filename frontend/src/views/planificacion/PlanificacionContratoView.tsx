@@ -2,6 +2,7 @@ import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import SelectoresPlanificacion from '../../components/planificacion/SelectoresPlanificacion';
 import TablaPlanificacion from '../../components/planificacion/TablaPlanificacion';
 import ResumenPlanificacion from '../../components/planificacion/ResumenPlanificacion';
+import GraficoPlanificacion from '../../components/planificacion/GraficoPlanificacion';
 import { usePlanificacion } from '../../hooks/usePlanificacion';
 export default function PlanificacionContratoView() {
   const {
@@ -49,10 +50,11 @@ export default function PlanificacionContratoView() {
             filas={filas}
             mesesProgramados={parametros.mesesProgramados}
           />
+          <GraficoPlanificacion filas={filas} />
           <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: 'var(--color-on-surface-variant)' }}>
             Detalle por Alimento — {filas.length} registros
           </h3>
-          <TablaPlanificacion filas={filas} />
+          <TablaPlanificacion filas={filas} mesesProgramados={parametros.mesesProgramados} />
         </>
       )}
       {!parametros && filas.length === 0 && !cargando && (

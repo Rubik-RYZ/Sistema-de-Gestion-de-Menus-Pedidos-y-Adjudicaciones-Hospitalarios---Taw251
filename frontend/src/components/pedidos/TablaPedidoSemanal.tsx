@@ -1,17 +1,18 @@
 import { formatearNumero } from '../../utils/formato';
 import { DIAS_SEMANA_ETIQUETAS, type DiaSemana } from '../../types';
-
 export interface FilaPedidoSemanal {
   id: string;
   idAlimento: number;
+  contratoItemId: number;
   nombreAlimento: string;
   unidadCompraStr: string;
+  unidadDiaStr?: string;        
   saldoDisponibleContrato: number;
   cantidadesPorDia: Partial<Record<DiaSemana, number>>;
   totalSolicitado: number;
+  totalSolicitadoDia?: number;   
   totalRecepcionado: number | null;
 }
-
 interface Props {
   diasEntrega: DiaSemana[];
   filas: FilaPedidoSemanal[];
@@ -19,11 +20,9 @@ interface Props {
   onCellChange: (idFila: string, dia: DiaSemana, valor: number) => void;
   onRecepcionChange: (idFila: string, valor: number) => void;
 }
-
 export default function TablaPedidoSemanal({ diasEntrega, filas, estado, onCellChange, onRecepcionChange }: Props) {
   const editableSolicitud = estado === 'BORRADOR';
   const editableRecepcion = estado === 'CON_RECEPCION';
-
   return (
     <div style={{ background: 'white', borderRadius: 16, border: '1px solid var(--color-outline-variant)', overflow: 'hidden', overflowX: 'auto' }}>
       <table className="tabla-datos" style={{ minWidth: 800 }}>
@@ -39,6 +38,8 @@ export default function TablaPedidoSemanal({ diasEntrega, filas, estado, onCellC
               </th>
             ))}
             <th style={{ textAlign: 'right', background: 'var(--color-primary-container)', color: 'var(--color-on-primary-container)' }}>Total Solic.</th>
+            <th style={{ textAlign: 'right', background: 'var(--color-primary-container)', color: 'var(--color-on-primary-container)' }}>Total Solic. (Día)</th>
+
             <th style={{ textAlign: 'right', background: 'var(--color-surface-dim)' }}>Total Recepcionado</th>
           </tr>
         </thead>
@@ -82,6 +83,9 @@ export default function TablaPedidoSemanal({ diasEntrega, filas, estado, onCellC
                   })}
                   <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--color-on-surface)' }}>
                     {formatearNumero(fila.totalSolicitado, 2)}
+                  </td>
+                  <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--color-on-surface)' }}>
+                    {fila.totalSolicitadoDia !== undefined ? `${formatearNumero(fila.totalSolicitadoDia, 2)} ${fila.unidadDiaStr || '?'}` : '—'}
                   </td>
                   <td style={{ textAlign: 'right', background: editableRecepcion ? 'var(--color-surface-dim)' : 'transparent' }}>
                     <input 

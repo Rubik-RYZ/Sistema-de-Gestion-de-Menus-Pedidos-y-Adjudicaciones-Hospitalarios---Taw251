@@ -25,11 +25,12 @@ export class UsuarioRolGuard implements CanActivate {
     if (!rolesValidos || rolesValidos.length === 0) return true;
 
     const req = context.switchToHttp().getRequest();
-    const usuario = req.usuario as Usuario;
+
+    const usuario = req.user as Usuario;
 
     // aca ahora ya q la entity de usuario es un rol unico string entonces haremos lo siguiente:
 
-    if (!usuario) throw new BadRequestException('Usuario no encontrado');
+    if (!usuario) throw new BadRequestException('Usuario no encontrado (aqui)');
     const { rol } = usuario;
 
     if (rolesValidos.includes(rol)) return true;

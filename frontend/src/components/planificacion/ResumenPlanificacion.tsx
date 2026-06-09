@@ -1,17 +1,25 @@
 import { formatearNumero } from '../../utils/formato';
 import type { FilaPlanificacionContrato } from '../../types';
+
 interface Props {
   filas: FilaPlanificacionContrato[];
   mesesProgramados: number;
-  unidadAbreviatura?: string;
 }
-export default function ResumenPlanificacion({ filas, mesesProgramados, unidadAbreviatura = 'kg' }: Props) {
+
+export default function ResumenPlanificacion({ filas, mesesProgramados }: Props) {
   if (filas.length === 0) return null;
-  const totalSaldo = filas.reduce((acc, f) => acc + f.saldoDisponibleActual, 0);
-  const totalConsumo = filas.reduce((acc, f) => acc + f.consumoTotalNMeses, 0);
-  const totalAdjudicar = filas.reduce((acc, f) => acc + f.cantidadAdjudicar, 0);
-  const totalCosto = filas.reduce((acc, f) => acc + f.costoEstimado, 0);
-  const filasRequiere = filas.filter((f) => f.requiereAdjudicacion).length;
+
+  // Sumas en las unidades correspondientes
+  const totalSaldoCompra = filas.reduce((acc, f) => acc + (f.saldo_disponible_compra || 0), 0);
+  const totalConsumoDia = filas.reduce((acc, f) => acc + (f.consumo_total_n_meses_dia || 0), 0);
+  const totalAdjudicarCompra = filas.reduce((acc, f) => acc + (f.cantidad_adjudicar_compra || 0), 0);
+  const totalCosto = filas.reduce((acc, f) => acc + (f.costo_estimado || 0), 0);
+  const filasRequiere = filas.filter((f) => f.requiere_adjudicacion).length;
+
+  // Unidades (tomamos de la primera fila, asumiendo homogeneidad)
+  const unidadCompra = filas[0]?.unidad_compra ?? '?';
+  const unidadDia = filas[0]?.unidad_dia ?? '?';
+
   return (
     <div style={{ 
       display: 'grid', 
@@ -32,10 +40,10 @@ export default function ResumenPlanificacion({ filas, mesesProgramados, unidadAb
       </div>
       <div className="card" style={{ padding: 20 }}>
         <p style={{ fontSize: 12, color: 'var(--color-on-surface-variant)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-          Saldo Disponible
+          Saldo Disponible (Compra)
         </p>
         <p style={{ fontSize: 24, fontWeight: 700, color: 'var(--color-on-surface)' }}>
-          {formatearNumero(totalSaldo, 1)} {unidadAbreviatura}
+          {formatearNumero(totalSaldoCompra, 1)} {unidadCompra}
         </p>
         <p style={{ fontSize: 12, color: 'var(--color-outline)' }}>
           En {filas.length} alimentos
@@ -43,10 +51,10 @@ export default function ResumenPlanificacion({ filas, mesesProgramados, unidadAb
       </div>
       <div className="card" style={{ padding: 20 }}>
         <p style={{ fontSize: 12, color: 'var(--color-on-surface-variant)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-          Consumo Proyectado
+          Consumo Proyectado (Día)
         </p>
         <p style={{ fontSize: 24, fontWeight: 700, color: 'var(--color-on-surface)' }}>
-          {formatearNumero(totalConsumo, 1)} {unidadAbreviatura}
+          {formatearNumero(totalConsumoDia, 1)} {unidadDia}
         </p>
         <p style={{ fontSize: 12, color: 'var(--color-outline)' }}>
           Según menú planificado
@@ -54,10 +62,10 @@ export default function ResumenPlanificacion({ filas, mesesProgramados, unidadAb
       </div>
       <div className="card" style={{ padding: 20 }}>
         <p style={{ fontSize: 12, color: 'var(--color-on-surface-variant)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-          A Adjudicar
+          A Adjudicar (Compra)
         </p>
         <p style={{ fontSize: 24, fontWeight: 700, color: 'var(--color-primary)' }}>
-          {formatearNumero(totalAdjudicar, 1)} {unidadAbreviatura}
+          {formatearNumero(totalAdjudicarCompra, 1)} {unidadCompra}
         </p>
         <p style={{ fontSize: 12, color: 'var(--color-outline)' }}>
           {filasRequiere} de {filas.length} requieren

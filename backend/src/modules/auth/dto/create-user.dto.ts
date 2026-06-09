@@ -5,6 +5,7 @@ import {
   MinLength,
   MaxLength,
   IsNotEmpty,
+  IsOptional,
 } from 'class-validator';
 import { RolUsuario } from '../enums/rol.enum';
 
@@ -23,8 +24,9 @@ export class CreateUsuarioDto {
   @MaxLength(50, { message: 'La contraseña no puede superar 50 caracteres' })
   password: string;
 
+  @IsOptional()
   @IsEnum(RolUsuario, {
     message: `El rol debe ser: ${Object.values(RolUsuario).join(', ')}`,
   })
-  rol: RolUsuario;
+  rol?: RolUsuario;
 }

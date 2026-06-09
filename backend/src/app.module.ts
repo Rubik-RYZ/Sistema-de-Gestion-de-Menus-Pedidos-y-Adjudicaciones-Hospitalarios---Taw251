@@ -6,7 +6,12 @@ import { AppService } from './app.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { ConfigModule } from '@nestjs/config';
 import { MailModule } from './modules/mail/mail.module';
-//import App from 'next/app';
+import { AlimentosModule } from './modules/alimentos/alimentos.module';
+import { MenuModule } from './modules/menu/menu.module';
+import { PreparacionesModule } from './modules/preparaciones/preparaciones.module';
+import { ContratosModule } from './modules/contratos/contratos.module';
+import { PedidosModule } from './modules/pedidos/pedidos.module';
+import { PlanificacionModule } from './modules/planificacion/planificacion.module';
 
 @Module({
   imports: [
@@ -24,6 +29,12 @@ import { MailModule } from './modules/mail/mail.module';
     }),
     AuthModule,
     MailModule,
+    AlimentosModule,
+    PreparacionesModule,
+    MenuModule,
+    ContratosModule,
+    PedidosModule,
+    PlanificacionModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,66 +1,59 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeftIcon, ShoppingBagIcon } from '@heroicons/react/24/outline';
 import TablaPedidoSemanal from '../../components/pedidos/TablaPedidoSemanal';
 import type { FilaPedidoSemanal } from '../../components/pedidos/TablaPedidoSemanal';
+import { useTiposContrato } from '../../hooks/useContratos';
+import { useCalcularPedidoSemanal, useCrearPedidoSemanal } from '../../hooks/usePedidos';
 import { useAlimentos } from '../../hooks/useAlimentos';
-import categoriasData from '../../data/categorias.json';
-import unidadesData from '../../data/unidades.json';
-import { type NombreCategoria, type DiaSemana } from '../../types';
-
 export default function PedidoSemanalView() {
-  const { semana, cat } = useParams<{ semana: string, cat: NombreCategoria }>();
+  const { semana, idTipo } = useParams<{ semana: string, idTipo: string }>();
   const navigate = useNavigate();
   const [estado, setEstado] = useState<'BORRADOR' | 'EMITIDO' | 'CON_RECEPCION'>('BORRADOR');
   const [filas, setFilas] = useState<FilaPedidoSemanal[]>([]);
-  const [generado, setGenerado] = useState(false);
-
-  const { categoria, diasEntrega } = useMemo(() => {
-    const cats = categoriasData.categoriasProveedor as { id: number, nombre: string, etiqueta: string }[];
-    const dias = categoriasData.diasEntregaCategoria as { idCategoria: number, diaSemana: DiaSemana }[];
-    const catEncontrada = cats.find(c => c.nombre === cat);
-    if (!catEncontrada) return { categoria: null, diasEntrega: [] };
-    const ds = dias.filter(d => d.idCategoria === catEncontrada.id).map(d => d.diaSemana);
-    return { categoria: catEncontrada, diasEntrega: ds };
-  }, [cat]);
-
-  const mapaUnidades: Record<number, string> = useMemo(() => {
-    return Object.fromEntries(
-      (unidadesData as { id: number; abreviatura: string }[]).map((u) => [u.id, u.abreviatura])
-    );
-  }, []);
+  const { data: tiposContrato = [] } = useTiposContrato();
+  
+  const { data: calculo, isLoading: cargandoCalculo } = useCalcularPedidoSemanal(
+    Number(semana),
+    Number(idTipo)
+  );
 
   const { data: alimentos = [] } = useAlimentos();
 
-  useMemo(() => {
-    if (generado || !categoria || alimentos.length === 0) return;
-    const alimentosCat = alimentos.filter(a => a.idCategoriaProveedor === categoria.id);
-    const nuevasFilas: FilaPedidoSemanal[] = alimentosCat.map(alim => {
-      const mockCantidades: Partial<Record<DiaSemana, number>> = {};
-      let total = 0;
-      diasEntrega.forEach(dia => {
-        const val = Math.round(Math.random() * 50);
-        if (Math.random() > 0.5) {
-          mockCantidades[dia] = val;
-          total += val;
-        }
-      });
-      return {
-        id: `ped-${alim.id}`,
-        idAlimento: alim.id,
-        nombreAlimento: alim.nombre,
-        unidadCompraStr: mapaUnidades[alim.idUnidadCompra] || '',
-        saldoDisponibleContrato: Math.floor(Math.random() * 500) - 50,
-        cantidadesPorDia: mockCantidades,
-        totalSolicitado: total,
-        totalRecepcionado: null
-      };
-    }).filter(f => f.totalSolicitado > 0 || f.saldoDisponibleContrato < 50);
-    setFilas(nuevasFilas);
-    setGenerado(true);
-  }, [alimentos, categoria, diasEntrega, mapaUnidades, generado]);
+  const { mutateAsync: crearPedido, isPending: guardando } = useCrearPedidoSemanal();
+  const { categoria, diasEntrega } = useMemo(() => {
+    const cat = tiposContrato.find(tc => tc.id === parseInt(idTipo || '0'));
+    if (!cat) return { categoria: null, diasEntrega: [] };
+    const ds = cat.diasEntrega?.map(d => d.diaSemana) || [];
+    return { categoria: cat, diasEntrega: ds };
+  }, [tiposContrato, idTipo]);
+  
+  const getConversionADia = (alimentoId: number) => {
+    const alimento = alimentos.find(a => a.id === alimentoId);
+    const umCompra = alimento?.alimentosUm?.find(u => u.tipoUso === 'COMPRA');
+    const umDia = alimento?.alimentosUm?.find(u => u.tipoUso === 'DIA');
+    if (!umCompra || !umDia) return { factor: 1, unidad: '?' };
+    const factor = umCompra.factor / umDia.factor;
+    const unidad = umDia.unidadMedida?.simbolo || '?';
+    return { factor, unidad };
+  };
 
-  const handleCellChange = (idFila: string, dia: DiaSemana, valor: number) => {
+  useEffect(() => {
+    if (calculo?.filas) {
+      const nuevasFilas = calculo.filas.map((fila: any) => {
+        const { factor, unidad } = getConversionADia(fila.idAlimento);
+        const totalDia = fila.totalSolicitado * factor;
+        return {
+          ...fila,
+          totalSolicitadoDia: totalDia,
+          unidadDiaStr: unidad,
+        };
+      });
+      setFilas(nuevasFilas);
+    }
+  }, [calculo, alimentos]);
+
+  const handleCellChange = (idFila: string, dia: number, valor: number) => {
     setFilas(prev => prev.map(f => {
       if (f.id !== idFila) return f;
       const nuevasCant = { ...f.cantidadesPorDia, [dia]: valor };
@@ -68,13 +61,38 @@ export default function PedidoSemanalView() {
       return { ...f, cantidadesPorDia: nuevasCant, totalSolicitado: nuevoTotal };
     }));
   };
-
   const handleRecepcionChange = (idFila: string, valor: number) => {
     setFilas(prev => prev.map(f => f.id === idFila ? { ...f, totalRecepcionado: valor } : f));
   };
-
-  if (!categoria) return <div style={{ padding: 40, textAlign: 'center' }}>Categoría no encontrada</div>;
-
+  const handleGuardar = async (estadoFinal: 'BORRADOR' | 'EMITIDO') => {
+    if (!calculo?.planMenuId || !calculo?.contratoId) {
+      alert('No hay un plan de menú activo o contrato activo para este tipo.');
+      return;
+    }
+    try {
+      const detalles = filas.flatMap(f => {
+        return Object.entries(f.cantidadesPorDia).map(([dia, cant]) => ({
+          contratoItemId: f.contratoItemId,
+          diaEntrega: Number(dia),
+          cantidadSolicitada: Number(cant)
+        }));
+      }).filter(d => d.cantidadSolicitada > 0);
+      await crearPedido({
+        planMenuId: calculo.planMenuId,
+        contratoId: calculo.contratoId,
+        numeroSemana: Number(semana),
+        estado: estadoFinal,
+        detalles
+      });
+      alert(`Pedido semanal ${estadoFinal === 'EMITIDO' ? 'emitido' : 'guardado'} correctamente.`);
+      navigate('/pedidos');
+    } catch (err) {
+      console.error(err);
+      alert('Error al guardar el pedido semanal.');
+    }
+  };
+  if (!categoria) return <div style={{ padding: 40, textAlign: 'center' }}>Cargando datos del proveedor...</div>;
+  if (cargandoCalculo) return <div style={{ padding: 40, textAlign: 'center' }}>Calculando requerimientos semanales...</div>;
   return (
     <div>
       <div className="seccion-header">
@@ -87,16 +105,29 @@ export default function PedidoSemanalView() {
           <ArrowLeftIcon style={{ width: 16, height: 16 }} />
         </button>
         <div>
-          <h2 className="seccion-titulo">Pedido Semanal — {categoria.etiqueta}</h2>
+          <h2 className="seccion-titulo">Pedido Semanal — {categoria.nombre}</h2>
           <p className="seccion-subtitulo">
-            Semana {semana} | Entregas programadas: {diasEntrega.join(', ')}
+            Semana {semana} | Días de entrega: {diasEntrega.join(', ')}
           </p>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 12 }}>
           {estado === 'BORRADOR' && (
             <>
-              <button className="btn-secundario">Guardar borrador</button>
-              <button className="btn-primario" onClick={() => setEstado('EMITIDO')}>Emitir al Proveedor</button>
+           
+              <button 
+                className="btn-secundario" 
+                onClick={() => handleGuardar('BORRADOR')}
+                disabled={guardando}
+              >
+                {guardando ? 'Guardando...' : 'Guardar borrador'}
+              </button>
+              <button 
+                className="btn-primario" 
+                onClick={() => handleGuardar('EMITIDO')}
+                disabled={guardando}
+              >
+                {guardando ? 'Guardando...' : 'Emitir al Proveedor'}
+              </button>
             </>
           )}
           {estado === 'EMITIDO' && (

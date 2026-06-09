@@ -5,12 +5,13 @@ import {
   Body,
   Patch,
   Param,
-  Delete,
   HttpCode,
   HttpStatus,
-  SetMetadata,
-  UseGuards,
+  ParseIntPipe,
+  Query,
+  Req,
 } from '@nestjs/common';
+import { type Request } from 'express';
 import { AuthService } from './auth.service';
 import {
   CreateUsuarioDto,
@@ -19,8 +20,6 @@ import {
   UpdateAuthDto,
 } from './dto';
 import { RolUsuario } from './enums/rol.enum';
-import { AuthGuard } from '@nestjs/passport';
-import { UsuarioRolGuard } from './guards/usuario-rol/usuario-rol.guard';
 import { Auth, GetUsuario } from './decorators';
 import { Usuario } from './entities/usuario.entity';
 
@@ -29,9 +28,10 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('registro')
-  create(@Body() CreateUsuarioDto: CreateUsuarioDto) {
-    return this.authService.create(CreateUsuarioDto);
+  create(@Body() createUsuarioDto: CreateUsuarioDto) {
+    return this.authService.create(createUsuarioDto);
   }
+
   @Post('confirmacion-cuenta')
   @HttpCode(HttpStatus.OK)
   confirmAccount(@Body() confirmAccountDto: ConfirmAccountDto) {
@@ -40,8 +40,25 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  loginUsuario(@Body() loginUsuarioDto: LoginUsuarioDto) {
-    return this.authService.login(loginUsuarioDto);
+  loginUsuario(@Body() loginUsuarioDto: LoginUsuarioDto, @Req() req: Request) {
+    const ip =
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
+      req.socket.remoteAddress ||
+      '0.0.0.0';
+    const browser = req.headers['user-agent'] || 'Desconocido';
+    return this.authService.login(loginUsuarioDto, ip, browser);
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @Auth()
+  logout(@GetUsuario() usuario: Usuario, @Req() req: Request) {
+    const ip =
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
+      req.socket.remoteAddress ||
+      '0.0.0.0';
+    const browser = req.headers['user-agent'] || 'Desconocido';
+    return this.authService.logout(usuario.id, ip, browser);
   }
 
   @Get('check-auth-status')
@@ -51,25 +68,32 @@ export class AuthController {
   }
 
   @Get('usuarios')
-  // @UseGuards(AuthGuard(), UsuarioRolGuard)
-  // @SetMetadata('roles', [RolUsuario.ADMIN])
   @Auth(RolUsuario.ADMIN)
   findAll() {
     return this.authService.findAll();
   }
 
+  @Get('logs')
+  @Auth(RolUsuario.ADMIN)
+  findLogs(
+    @Query('page', new ParseIntPipe({ optional: true })) page = 1,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit = 50,
+  ) {
+    return this.authService.findLogs(page, limit);
+  }
+
+  @Patch('usuarios/:id/rol')
+  @Auth(RolUsuario.ADMIN)
+  cambiarRol(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('rol') rol: RolUsuario,
+  ) {
+    return this.authService.cambiarRol(id, rol);
+  }
+
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.authService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateAuthDto: UpdateAuthDto) {
-    return this.authService.update(+id, updateAuthDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.authService.remove(+id);
+  @Auth()
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.authService.findOne(id);
   }
 }

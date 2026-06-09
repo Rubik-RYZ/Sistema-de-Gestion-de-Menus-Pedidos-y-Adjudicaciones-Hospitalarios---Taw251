@@ -10,15 +10,9 @@ import {
   ArrowUpIcon,
   ArrowDownIcon,
 } from '@heroicons/react/24/outline';
-import type { Alimento, NombreCategoria } from '../../types';
-import { ETIQUETAS_CATEGORIA } from '../../types';
+import type { Alimento } from '../../types';
 import { formatearBs } from '../../utils/formato';
-import alimentosData  from '../../data/alimentos.json';
-import unidadesData   from '../../data/unidades.json';
-import categoriasData from '../../data/categorias.json';
-const mapaUnidades: Record<number, string> = Object.fromEntries(
-  (unidadesData as { id: number; abreviatura: string }[]).map((u) => [u.id, u.abreviatura])
-);
+import { useAlimentos, useActualizarAlimento, useCategoriasAlimento, useUnidadesMedida } from '../../hooks/useAlimentos';
 const ESTILO_BADGE_CATEGORIA = {
   background: 'var(--color-surface-highest)',
   color: 'var(--color-on-surface-variant)',
@@ -29,25 +23,34 @@ export default function ListaAlimentosView() {
   const [filtroCategoria, setFiltroCategoria] = useState<string>('TODAS');
   const [mostrarInactivos,setMostrarInactivos] = useState(false);
   const [confirmDeactivate, setConfirmDeactivate] = useState<number | null>(null);
-  const [estadoActivo, setEstadoActivo] = useState<Record<number, boolean>>(
-    Object.fromEntries((alimentosData as Alimento[]).map((a) => [a.id, a.activo]))
-  );
-  const categorias = (categoriasData as { categoriasProveedor: { id: number; nombre: string; etiqueta: string }[] })
-    .categoriasProveedor;
+  const { data: alimentos = [], isLoading, isError } = useAlimentos();
+  const { mutate: actualizarAlimento } = useActualizarAlimento();
+
+  const { data: categoriasAlimento = [] } = useCategoriasAlimento();
+  const { data: unidadesMedida = [] } = useUnidadesMedida();
+
+  const mapaUnidades = useMemo(() => {
+    return Object.fromEntries(unidadesMedida.map((u) => [u.id, u.abreviatura]));
+  }, [unidadesMedida]);
+
   const alimentosFiltrados = useMemo(() => {
-    return (alimentosData as Alimento[]).filter((a) => {
-      const activo = estadoActivo[a.id] ?? a.activo;
+    return alimentos.filter((a) => {
+      const activo = a.activo;
       if (!mostrarInactivos && !activo) return false;
-      if (filtroCategoria !== 'TODAS' && a.idCategoriaProveedor !== parseInt(filtroCategoria)) return false;
+      if (filtroCategoria !== 'TODAS' && a.categoriaId !== parseInt(filtroCategoria)) return false;
       if (busqueda && !a.nombre.toLowerCase().includes(busqueda.toLowerCase()) &&
           !a.codigo.toLowerCase().includes(busqueda.toLowerCase())) return false;
       return true;
     });
-  }, [busqueda, filtroCategoria, mostrarInactivos, estadoActivo]);
-  const toggleActivo = (id: number) => {
-    setEstadoActivo((prev) => ({ ...prev, [id]: !prev[id] }));
+  }, [busqueda, filtroCategoria, mostrarInactivos, alimentos]);
+
+  const toggleActivo = (id: number, currentActivo: boolean) => {
+    actualizarAlimento({ id, data: { activo: !currentActivo } });
     setConfirmDeactivate(null);
   };
+
+  if (isLoading) return <div style={{ padding: 40, textAlign: 'center' }}>Cargando alimentos...</div>;
+  if (isError) return <div style={{ padding: 40, textAlign: 'center', color: 'red' }}>Error cargando alimentos</div>;
   return (
     <div>
       <div className="seccion-header">
@@ -85,9 +88,9 @@ export default function ListaAlimentosView() {
               onChange={(e) => setFiltroCategoria(e.target.value)}
             >
               <option value="TODAS">Todas las categorías</option>
-              {categorias.map((cat) => (
+              {categoriasAlimento.map((cat) => (
                 <option key={cat.id} value={String(cat.id)}>
-                  {cat.etiqueta}
+                  {cat.nombre}
                 </option>
               ))}
             </select>
@@ -121,6 +124,7 @@ export default function ListaAlimentosView() {
                   <th>Código</th>
                   <th>Nombre</th>
                   <th>U. Ración</th>
+                  <th>U. Día</th>
                   <th>U. Compra</th>
                   <th>Categoría</th>
                   <th style={{ textAlign: 'right' }}>Precio ref.</th>
@@ -130,10 +134,13 @@ export default function ListaAlimentosView() {
               </thead>
               <tbody>
                 {alimentosFiltrados.map((alimento) => {
-                  const activo = estadoActivo[alimento.id] ?? alimento.activo;
-                  const catId  = alimento.idCategoriaProveedor;
-                  const catObj = categorias.find((c) => c.id === catId);
-                  const catNombre = (catObj?.nombre ?? 'SECOS') as NombreCategoria;
+                  const activo = alimento.activo;
+                  const catId  = alimento.categoriaId;
+                  const catObj = categoriasAlimento.find((c) => c.id === catId);
+                  
+                  const racionUm = alimento.alimentosUm?.find(u => u.tipoUso === 'RACION');
+                  const diaUm = alimento.alimentosUm?.find(u => u.tipoUso === 'DIA');
+                  const compraUm = alimento.alimentosUm?.find(u => u.tipoUso === 'COMPRA');
                   return (
                     <tr
                       key={alimento.id}
@@ -150,14 +157,17 @@ export default function ListaAlimentosView() {
                       </td>
                       <td style={{ fontWeight: 500 }}>{alimento.nombre}</td>
                       <td style={{ color: 'var(--color-on-surface-variant)', fontSize: 12.5 }}>
-                        {mapaUnidades[alimento.idUnidadRacion] ?? '—'}
+                        {racionUm ? mapaUnidades[racionUm.umId] : '—'}
                       </td>
                       <td style={{ color: 'var(--color-on-surface-variant)', fontSize: 12.5 }}>
-                        {mapaUnidades[alimento.idUnidadCompra] ?? '—'}
+                        {diaUm ? mapaUnidades[diaUm.umId] : '—'}
+                      </td>
+                      <td style={{ color: 'var(--color-on-surface-variant)', fontSize: 12.5 }}>
+                        {compraUm ? mapaUnidades[compraUm.umId] : '—'}
                       </td>
                       <td>
                         <span className="badge" style={ESTILO_BADGE_CATEGORIA}>
-                          {ETIQUETAS_CATEGORIA[catNombre]}
+                          {catObj?.nombre || 'Desconocida'}
                         </span>
                       </td>
                       <td style={{ textAlign: 'right', padding: '6px 12px' }}>
@@ -171,8 +181,8 @@ export default function ListaAlimentosView() {
                           borderRadius: 8,
                           letterSpacing: '0.01em',
                         }}>
-                          {alimento.precioReferencia != null && alimento.precioReferencia > 0
-                            ? formatearBs(alimento.precioReferencia)
+                          {alimento.costoVigenteBs != null && alimento.costoVigenteBs > 0
+                            ? formatearBs(alimento.costoVigenteBs)
                             : <span style={{ opacity: 0.5, fontWeight: 400 }}>—</span>
                           }
                         </span>
@@ -204,16 +214,16 @@ export default function ListaAlimentosView() {
                               <span style={{ color: 'var(--color-on-surface-variant)', marginRight: 2 }}>
                                 ¿{activo ? 'Desactivar' : 'Activar'}?
                               </span>
-                              <button
-                                onClick={() => toggleActivo(alimento.id)}
-                                style={{
-                                  background: activo ? 'var(--color-error)' : 'var(--color-primary)',
-                                  color: 'white', border: 'none', borderRadius: 6,
-                                  padding: '3px 8px', fontSize: 11, cursor: 'pointer', fontWeight: 600
-                                }}
-                              >
-                                Sí
-                              </button>
+                                <button
+                                  onClick={() => toggleActivo(alimento.id, activo)}
+                                  style={{
+                                    background: activo ? 'var(--color-error)' : 'var(--color-primary)',
+                                    color: 'white', border: 'none', borderRadius: 6,
+                                    padding: '3px 8px', fontSize: 11, cursor: 'pointer', fontWeight: 600
+                                  }}
+                                >
+                                  Sí
+                                </button>
                               <button
                                 onClick={() => setConfirmDeactivate(null)}
                                 style={{
@@ -256,7 +266,7 @@ export default function ListaAlimentosView() {
         }}>
           <span>
             Mostrando <strong>{alimentosFiltrados.length}</strong> de{' '}
-            <strong>{(alimentosData as Alimento[]).length}</strong> alimentos
+            <strong>{alimentos.length}</strong> alimentos
           </span>
           <div style={{ display: 'flex', gap: 4 }}>
             <button className="btn-ghost" style={{ padding: '4px 10px' }}>

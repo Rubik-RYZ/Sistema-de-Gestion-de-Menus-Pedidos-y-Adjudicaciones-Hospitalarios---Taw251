@@ -29,7 +29,7 @@ export class MailService {
       subject: 'SistemaNutricion - Confirma tu cuenta',
       html: `<p>Hola: ${name}, has creado tu cuenta en el sistema, ya esta casi lista</p>
                 <p>Visita el siguiente enlace:</p>
-                <a href="${process.env.FRONTEND_URL}/auth/confirm-account">Confirmar cuenta</a>
+                <a href="${process.env.FRONTEND_URL}/confirmar-cuenta?token=${token}">Confirmar cuenta</a>
                 <p>e ingresa el código: <b>${token}</b></p>`,
     });
     console.log('Mensaje enviado');
