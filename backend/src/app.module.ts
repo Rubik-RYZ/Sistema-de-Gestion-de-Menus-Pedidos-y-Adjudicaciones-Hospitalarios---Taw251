@@ -25,7 +25,7 @@ import { PlanificacionModule } from './modules/planificacion/planificacion.modul
       password: process.env.DB_PASSWORD,
       entities: [],
       autoLoadEntities: true,
-      synchronize: false,
+      synchronize: process.env.DB_SYNC === 'true',
     }),
     AuthModule,
     MailModule,

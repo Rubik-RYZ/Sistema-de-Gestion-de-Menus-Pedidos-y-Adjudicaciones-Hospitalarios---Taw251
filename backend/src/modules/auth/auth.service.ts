@@ -123,7 +123,6 @@ export class AuthService {
     if (!bcrypt.compareSync(password, usuario.passwordHash))
       throw new UnauthorizedException('Credenciales no válidas.');
 
-    // AGREGA ESTO EN SU LUGAR:
     // if (password !== usuario.passwordHash) {
     //   throw new UnauthorizedException('Credenciales no válidas.');
     // }

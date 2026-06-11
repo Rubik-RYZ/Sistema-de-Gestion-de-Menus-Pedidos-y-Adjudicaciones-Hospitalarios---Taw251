@@ -13,7 +13,7 @@ interface RegistroForm {
   confirmarPassword: string;
 }
 
-const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MUSc-7';
+const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY ;
 
 function getPasswordStrength(password: string): { label: string; color: string; nivel: number } {
   if (!password) return { label: '', color: '', nivel: 0 };
@@ -49,7 +49,7 @@ export default function RegistroView() {
   const passwordValue = watch('password', '');
   const strength = getPasswordStrength(passwordValue);
 
-    const onSubmit = (data: RegistroForm) => {
+  const onSubmit = (data: RegistroForm) => {
     if (!captchaToken) {
       toast.error('Por favor completa el CAPTCHA.');
       return;
